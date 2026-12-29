@@ -1,12 +1,37 @@
 # Delivery Flow
 
-**[Try the live demo](https://rita020903.github.io/Delivery-Flow/)** · [中文](README.zh-CN.md) · [Download source](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
+**[Live demo](https://rita020903.github.io/Delivery-Flow/?lang=en)** · [60-second tour](https://rita020903.github.io/Delivery-Flow/?lang=en&tour=1) · [中文](README.zh-CN.md) · [Portfolio](https://rita020903.github.io/AI-QA-Lab/portfolio/) · [Download source](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
 
-A supplier fixed a mistranslated direction. Is the video ready for payment? Open **DF-0001** in the guide and follow the revision through recheck, client acceptance and reconciliation.
+**A clip shows 100% accuracy after a supplier edits one word. Can the team count it as delivered?** Open **DF-0001** under **Guide and metrics** to see which line is missing from the denominator.
 
 > The demo runs Python and SQLite in your browser using Pyodide. Reloading resets the sample workspace. Run locally to retain task history and use the HTTP API.
 
-Track video collection, bilingual action labels, line-by-line review, client acceptance and supplier reconciliation. Choose **EN** or **中文** to switch languages in place. English opens by default.
+## What I built and why
+
+I independently built the frontend and backend of two delivery dashboards with AI-assisted coding. One tracked collection, the other annotation. My role focused on tooling and delivery tracking. When a scene fell behind schedule, the team could check the pace at each stage and open the individual record holding up the next step.
+
+I also tracked model translation errors across batches and followed revisions through review. A corrected sentence helps the current delivery. To find out whether the model improved, I would rerun the same examples against a fixed human reference. I kept those two questions separate in this public rebuild.
+
+Sometimes the client and supplier interpreted an acceptance rule differently. I worked on an assistant to clarify those disagreements. A separate [fictional category example](examples/data-delivery-desk/) shows how the answer to one question about category depth changes which records need rework.
+
+## How the design evolved
+
+- **Find the bottleneck.** The [early prototype](examples/prototype/) compared scene backlogs with recent capacity. I split collection and annotation into separate views in the full app. An empty annotation queue can mean collection has stalled. Compare both before moving people between tasks.
+- **Keep the original judgment.** A revision clears the current verdict for each changed line and keeps its first verdict. Reviewers can inspect **Activity** and export translation issues for regression checks. [Storage tests](tests/test_store.py) check that earlier versions survive a return.
+- **Count the right unit.** Scene-level spreadsheet updates helped my team reconcile supplier work. Here, a CSV export serves that purpose. Quality counts action lines, delivery counts distinct videos and reconciliation requires client acceptance. Sending a clip twice never doubles throughput.
+
+## Follow one fictional video
+
+In **DF-0001** the paper star belongs on the left. The second line says `right`. Choose **Use sample revision**, check the change to `left` and follow the steps below.
+
+| Step | First review | Current review | What the team can do |
+| --- | --- | --- | --- |
+| Before editing | 2/3 | 2/3 | Request a correction |
+| Submit revision | 2/3 | 2/2 | Recheck the edited line. Its verdict is still pending. |
+| Approve all lines | 2/3 | 3/3 | Send one video to the client |
+| Send to client, then Accept delivery | 2/3 | 3/3 | Reconcile that video once |
+
+Choose **EN** or **中文** to switch languages in place. English opens by default.
 
 [Metric definitions and API reference in Chinese](docs/metrics.md)
 
@@ -20,10 +45,7 @@ python3 run.py
 
 On Windows, use `py -3 run.py`. Open [http://127.0.0.1:8751](http://127.0.0.1:8751). Stop with Ctrl+C.
 
-The default workspace starts with 288 fictional video tasks. Open **Guide and metrics** to try either example.
-
-- **DF-0001** has a left/right translation error. Apply the sample correction and resubmit. The revised line needs a fresh review. Submit the video for client acceptance before reconciling it.
-- **DF-0002** starts before capture. Confirm the clip ID, review the instruction, record the Chinese steps and submit English translations. Try the sample mistranslation to explore rejection and rework.
+The default workspace starts with 288 fictional video tasks. To start before capture, open **DF-0002** under **Guide and metrics**. Confirm the clip ID, review the instruction, record the Chinese steps and submit English translations. Try the sample mistranslation to explore rejection and rework.
 
 Video IDs and text storyboards stand in for media. Sample translations are scripted. Rule-based cues support human review. No model, external delivery channel or payment service is connected.
 
