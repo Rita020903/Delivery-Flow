@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校园导览 · 双语数据交付</title>
+<style>
+:root{
+  --bg:#f6f7fa;--paper:#fff;--ink:#252935;--muted:#626b7a;--line:#e1e5ed;
+  --accent:#3558c8;--soft:#edf1fb;--accent-line:#c6d2f1;--accent-ink:#294698;
+  --warn:#825724;--warn-soft:#f9f4ea;--bad:#9f3940;--bad-soft:#fbf0f1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit;accent-color:var(--accent)}
+main,header>div{width:min(1120px,92%);margin:auto}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+header>div,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header>div{justify-content:space-between;min-height:64px;padding:13px 0}
+.brand{font-size:16px;font-weight:550}
+.brand svg,.brand .symbol{width:30px;height:30px;background:var(--ink);color:white;border-radius:6px;flex-shrink:0}
+.brand .symbol{display:grid;place-items:center;font-size:12px;font-weight:500}
+header small{color:var(--muted);font-size:12px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(22px,3vw,26px);line-height:1.35;margin-bottom:5px;font-weight:400}
+h2{font-size:16px;line-height:1.4;font-weight:500}
+h3{font-size:15px;font-weight:500}
+strong,b{font-weight:560}
+main{padding:24px 0 36px}
+button,select{font-size:13px;background:var(--paper);border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:7px 12px;min-height:34px}
+button:hover:not(:disabled),select:hover{border-color:var(--accent)}
+button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent-line);font-weight:500}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(pointer:coarse){button,select{min-height:42px}}
+.spread{justify-content:space-between}
+.brand svg{padding:5px}
+.spread,.line,.legend,.filters{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.sub,small,footer,details{font-size:13px;color:var(--muted)}
+.intro{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.box{margin-top:18px;padding:21px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.pill{display:inline-block;font-weight:550;font-size:12px;border-radius:5px;padding:3px 7px;white-space:nowrap;color:var(--muted);background:#f2f3f5}
+.warn,.x{color:var(--warn);background:var(--warn-soft)}
+.ok,.a{color:var(--accent);background:var(--soft)}
+.r{color:var(--muted);background:#eef0f4}
+.n{color:var(--accent-ink);background:#e8edf7}
+.stat{display:flex;gap:8px;align-items:baseline}
+.stat strong{font-size:26px;line-height:1.2;color:var(--ink);font-weight:450}
+#segments{display:flex;height:12px;overflow:hidden;border-radius:4px;margin:15px 0 10px}
+#segments i{height:100%}
+.legend{gap:10px 25px;font-size:13px}
+.legend i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:3px}
+.legend b{margin-left:6px}
+.stages{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px}
+.stage{border:1px solid var(--line);border-radius:8px;padding:15px}
+.stage b{font-size:19px;font-weight:500}
+.stage p{font-size:14px;margin:9px 0 4px}
+.stage .number{color:var(--muted);font-size:13px;font-weight:550;letter-spacing:.07em}
+details{margin-top:15px}
+summary{cursor:pointer;width:fit-content;color:var(--accent)}
+details p{margin-top:7px}
+.filters{gap:7px;margin:14px 0}
+.filters button{font-size:13px;padding:7px 10px}
+.filters b{margin-left:7px}
+.workspace{display:grid;grid-template-columns:1fr 1.08fr;gap:20px;align-items:start;padding-top:14px;border-top:1px solid var(--line)}
+#list{display:grid;gap:4px}
+.row{display:flex;text-align:left;align-items:center;justify-content:space-between;gap:8px;width:100%;border:1px solid transparent;padding:9px 10px}
+.row small{font-size:12px;margin-right:10px;color:var(--muted)}
+.row[aria-pressed=true]{background:var(--soft);border-color:var(--accent-line);font-weight:550}
+#case{background:var(--bg);border-radius:8px;padding:17px;position:sticky;top:12px}
+#case .source{font-size:18px;margin:12px 0 4px;font-weight:550}
+.record{padding:10px 0;border-top:1px solid var(--line);margin-top:10px}
+.record p{font-size:14px;overflow-wrap:anywhere}
+.record p+p{margin-top:5px}
+.orig{color:var(--bad)}
+.after{color:var(--accent)}
+.do{background:var(--accent);color:var(--paper);border:1px solid var(--accent);font-weight:550;margin-top:12px}
+.do:hover{background:var(--accent-ink)}
+footer{margin-top:16px}
+#status{margin-top:10px;color:var(--accent);font-size:14px}
+#status:empty{display:none}
+@media(max-width:800px){.stages{gap:9px}.stage{padding:12px}.box{padding:15px}.workspace{gap:12px}.row{padding:8px 6px}.row small{display:block;margin-bottom:3px}}
+@media(max-width:680px){.stages{grid-template-columns:1fr}.workspace{display:flex;flex-direction:column-reverse}#case,#list{width:100%}#case{position:static}.legend{gap:6px 15px}.row small{display:inline;margin-right:6px}.box{padding:13px}main{padding-top:18px}.stat strong{font-size:24px}.row{padding:9px 6px}}
+</style><link rel="stylesheet" href="../../flow/static/language.css"><script defer src="en.js"></script><script defer src="../../flow/static/language.js"></script>
+<header><div>
+  <span class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22V2M12 5h8l2 3-2 3h-8M12 12H4l-2 3 2 3h8"/></svg>校园导览 · 双语数据交付</span>
+  <small>原创虚构样本 · 离线演示</small>
+<div class="language-switch"></div></div></header>
+<main>
+  <div class="spread">
+    <div><h1>英文补交后，哪些记录能对账？</h1><p class="intro">按导览点核对采集、标注与复验结果。每个点只计一次。</p></div>
+    <label class="line">场景<select id="scene"><option value="0">校园通行</option><option value="1">文化场馆</option></select></label>
+  </div>
+  <section class="box">
+    <div class="spread"><div class="stat"><h2>可对账</h2><strong id="settled"></strong><span id="total"></span></div>
+    <label class="line">剩余作业时间<select id="days"><option value="1">1 天</option><option value="2">2 天</option><option value="3">3 天</option></select></label></div>
+    <div id="segments" aria-hidden="true"></div>
+    <div class="legend" id="legend"></div>
+    <div class="stages" id="stages" aria-live="polite"></div>
+    <details><summary>查看统计口径和估算边界</summary>
+      <p>每个点位处于一个状态。采集积压只计尚未取得中文标牌原文的点位。标注积压计已采集但未填英文的点位，以及被退回、尚未补交的点位。补交后进入待复验。</p>
+      <p>单节点容量按此前三个工作日同类任务的平均处理量乘以剩余天数估算。这三天是模拟历史数据，与下方批次独立。当前积压超过容量才提示风险。两节点各自估算，未计后续流入、复验耗时或再次退回，不预测整批交付日期。</p>
+      <p>只有核验通过才计入可对账量。这里仅统计条数，不涉及金额。操作只在当前页面内模拟，不会发出消息或写入外部系统。</p>
+    </details>
+  </section>
+  <section class="box">
+    <div class="spread"><h2>按点位核对</h2><div class="line"><button id="csv">导出本场景可对账明细</button><button id="reset">重置当前场景</button></div></div>
+    <div class="filters" id="filters" role="group" aria-label="筛选节点"></div>
+    <div class="workspace">
+      <div id="list" role="group" aria-label="点位列表"></div>
+      <section id="case" aria-live="polite" aria-label="点位详情"></section>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+  <footer>译文与复验结论为模拟数据。方向词检查使用简单规则，未调用模型。切换场景保留本次修改，刷新页面恢复初始样本。</footer>
+</main>
+<script>
+'use strict';
+// 每行依次为点位、状态、已采集原文、首次译文、偏差依据、修订译文。
+// c 尚未采集，n 待标注，x 待修订，r 修订待复验，a 核验通过。
+const examples=[
+ [
+  ['北门站','r','北门站仅可下车','Boarding only at North Gate','下车被译为上车，乘车方向相反。','Drop-off only at North Gate'],
+  ['步行桥','x','步行桥向左','Footbridge to the right','指示牌指向左侧，初稿指向右侧。','Footbridge to the left'],
+  ['东门坡道','x','东门无障碍坡道','Ramp at East Gate','初稿没有保留无障碍信息。','Accessible ramp at East Gate'],
+  ['环湖步道','n','环湖步道入口'],
+  ['南门车站','n','南门站仅可上车'],
+  ['银杏路口','c'],['草坪岔路','c'],
+  ['西门站','a','西门站','West Gate Stop'],
+  ['自行车棚','a','自行车停放处','Bicycle Parking'],
+  ['西侧楼梯','a','西侧楼梯','West Staircase']
+ ],
+ [
+  ['展览厅','x','临时展览在二楼','Temporary exhibition on Level 3','原牌楼层与译文标出的楼层不一致。','Temporary exhibition on Level 2'],
+  ['音乐厅','r','演出期间请勿录像','Please record the performance','禁止录像被翻译成鼓励录像。','No video recording during the performance'],
+  ['阅览区','n','请将手机调至静音'],
+  ['陶艺室','c'],['剧场东门','c'],['乐谱室','c'],['雕塑园','c'],
+  ['美术馆','a','免费入场','Free admission'],
+  ['图书馆','a','还书处','Book Returns']
+ ]
+];
+const labels={c:'待采集',n:'待标注',x:'待修订',r:'待复验',a:'可对账'};
+const groups={all:'全部',c:'采集积压',nx:'标注积压',r:'待复验',a:'可对账'};
+const palette=['#b6bdca','#829bc7','#b48a5f','#6c778c','#3558c8'];
+// 过往三个工作日同类任务的模拟吞吐量，独立于当前批次。
+const historyRates=[[[3,2,1],[4,3,2]],[[1,2,3],[5,2,2]]];
+function checkDirection(cn,en){
+ if(cn.includes('向左')&&/\bright\b/i.test(en))return '原文向左，译文却出现 right。';
+ if(cn.includes('向右')&&/\bleft\b/i.test(en))return '原文向右，译文却出现 left。';
+ return '';
+}
+function create(i){
+ return examples[i].map(([site,state,cn,en,why,fix],j)=>({id:(i?'G':'T')+String(j+1).padStart(2,'0'),site,state,cn,en,why,fix}));
+}
+const batches=[create(0),create(1)];
+let scene=0,filter='all',selected='T01';
+const days=[1,1];
+const get=id=>document.getElementById(id);
+const rows=()=>batches[scene];
+const group=k=>rows().filter(r=>k==='all'||k.includes(r.state));
+const stateTag=r=>'<span class="pill '+r.state+'">'+labels[r.state]+'</span>';
+function summary(){
+ const n=rows().length;
+ const rates=historyRates[scene].map(sample=>sample.reduce((sum,v)=>sum+v,0)/sample.length);
+ get('settled').textContent=group('a').length+' 条';
+ get('total').textContent=' / '+n+' 个点位';
+ get('segments').innerHTML=Object.keys(labels).map((s,i)=>'<i style="background:'+palette[i]+';width:'+(100*group(s).length/n)+'%"></i>').join('');
+ get('legend').innerHTML=Object.entries(labels).map(([s,t],i)=>'<span><i style="background:'+palette[i]+'"></i>'+t+'<b>'+group(s).length+'</b></span>').join('');
+ get('stages').innerHTML=['c','nx'].map((s,i)=>{
+  const size=group(s).length, capacity=rates[i]*days[scene],gap=size-capacity;
+  const detail=i?'待标注 '+group('n').length+' 条 ＋ 待修订 '+group('x').length+' 条':'缺少实地采集的中文标牌原文';
+  return '<article class="stage"><div class="spread"><h3><span class="number">0'+(i+1)+'</span>　'+groups[s]+'</h3><span class="pill '+(gap>0?'warn':'ok')+'">'+(gap>0?'预计积压 '+gap+' 条':'当前容量足够')+'</span></div>'+
+    '<p><b>'+size+'</b> 条　'+detail+'</p><div class="sub">此前三日完成 '+historyRates[scene][i].join('、')+' 条。日均 '+rates[i]+' 条 × '+days[scene]+' 天，可处理 '+capacity+' 条</div></article>';
+ }).join('');
+}
+function inspect(r){
+ if(!r){get('case').innerHTML='<p class="sub">当前类别没有记录，请选择其他类别。</p>';return}
+ const text={
+  c:'等待实地采集。点位名称仅用于定位，不能替代原文。',
+  n:'已取得中文原文，等待首次英文标注。',
+  x:'已退回修订。核对原文与拟补交译文后，可模拟补交。',
+  r:'已收到修订稿，尚未复验。该条暂不计入可对账量。',
+  a:r.fix?'已复验修订稿，原偏差已消除。此点位计入可对账量。':'首次核验通过，中英文含义一致。此点位计入可对账量。'
+ };
+ const evidence=r.why?'<p class="orig" lang="en">'+r.en+'</p><p>'+r.why+'</p><div class="record"><small>'+(r.state==='x'?'拟补交译文':'已补交译文')+'</small><p class="after" lang="en">'+r.fix+'</p></div>':r.en?'<p lang="en">'+r.en+'</p>':'';
+ const flagged=r.en&&checkDirection(r.cn,r.en);
+ const diagnostic=flagged?'<div class="record"><small>方向词规则 · 自动检查</small><p>'+flagged+(r.fix&&!checkDirection(r.cn,r.fix)?' 修订稿未再触发这条规则。系统另行记录人工复验状态。':'')+'</p></div>':'';
+ const action=r.state==='x'?'模拟补交修订稿':r.state==='r'?'模拟复验通过':'';
+ get('case').innerHTML='<div class="spread"><h3>'+r.id+' · '+r.site+'</h3>'+stateTag(r)+'</div>'+
+ (r.cn?'<p class="source" lang="zh-CN" translate="no">'+r.cn+'</p>':'')+
+ (r.en?'<div class="record"><small>首次英文标注</small>'+evidence+'</div>':'')+diagnostic+
+ '<div class="record"><p>'+text[r.state]+'</p>'+(action?'<button class="do" data-act="advance">'+action+'</button>':'')+'</div>';
+}
+function redraw(){
+ summary();
+ get('filters').innerHTML=Object.entries(groups).map(([key,label])=>'<button data-filter="'+key+'" aria-pressed="'+(key===filter)+'">'+label+'<b>'+group(key).length+'</b></button>').join('');
+ const visible=group(filter);
+ const active=visible.find(r=>r.id===selected)||visible[0];
+ selected=active?.id||'';
+ get('list').innerHTML=visible.map(r=>'<button class="row" data-id="'+r.id+'" aria-pressed="'+(r===active)+'"><span><small>'+r.id+'</small>'+r.site+'</span>'+stateTag(r)+'</button>').join('')||'<span class="sub">没有符合条件的点位。</span>';
+ inspect(active);
+}
+function resetView(){
+ selected=rows()[0].id;filter='all';get('days').value=String(days[scene]);get('status').textContent='';redraw();
+}
+get('csv').onclick=()=>{
+ const items=group('a'),title=get('scene').selectedOptions[0].textContent;
+ const lines=[['场景','编号','点位','原文','核验后译文','通过方式'],...items.map(r=>[title,r.id,r.site,r.cn,r.fix||r.en,r.fix?'复验通过':'首次通过'])];
+ const csv=lines.map(row=>row.map(v=>'"'+v.replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+ link.href=url;link.download=title+'-核验通过.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ get('status').textContent='已生成本场景全部 '+items.length+' 条核验通过记录，未包含待复验或积压项。';
+};
+get('reset').onclick=()=>{batches[scene]=create(scene);days[scene]=1;resetView()};
+get('scene').onchange=e=>{scene=Number(e.target.value);resetView()};
+get('days').onchange=e=>{days[scene]=Number(e.target.value);summary()};
+get('filters').onclick=e=>{
+ const b=e.target.closest('[data-filter]');if(!b)return;
+ filter=b.dataset.filter;get('status').textContent='';redraw();
+ get('filters').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+};
+get('list').onclick=e=>{
+ const b=e.target.closest('[data-id]');if(!b)return;
+ selected=b.dataset.id;get('status').textContent='';
+ get('list').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',b===btn));
+ inspect(rows().find(r=>r.id===selected));
+ if(window.innerWidth<=680)get('case').scrollIntoView({block:'nearest'});
+};
+get('case').onclick=e=>{
+ if(!e.target.closest('[data-act]'))return;
+ const r=rows().find(row=>row.id===selected);
+ if(!r||!['x','r'].includes(r.state))return;
+ r.state=r.state==='x'?'r':'a';
+ filter='all';redraw();
+ get('status').textContent=r.id+' '+(r.state==='r'?'已补交，仍需复验。':'复验通过，已计入可对账量。')+'当前场景共 '+group('a').length+' 条可对账。';
+};
+redraw();
+</script>
+</html>
