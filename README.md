@@ -6,11 +6,11 @@
 
 > The demo runs Python and SQLite in your browser using Pyodide. Reloading resets the sample workspace. Run locally to retain task history and use the HTTP API.
 
-## What I built and why
+## Internship work and delivery decisions
 
-I independently built the frontend and backend of two delivery dashboards with AI-assisted coding. One tracked collection, the other annotation. My role focused on tooling and delivery tracking. When a scene fell behind schedule, the team could check the pace at each stage and open the individual record holding up the next step.
+**Two suppliers** managed day-to-day work for **about 300 annotators** in total. I independently built the frontend and backend of the collection and annotation dashboards with AI-assisted coding. I compared each stage’s throughput with the time left before delivery, then traced delays from a scene to the individual records holding it up. Scene-level spreadsheet updates gave the team and suppliers a shared record for reconciliation.
 
-I also tracked model translation errors across batches and followed revisions through review. A corrected sentence helps the current delivery. To find out whether the model improved, I would rerun the same examples against a fixed human reference. I kept those two questions separate in this public rebuild.
+An action could appear in the original annotation and disappear from the English translation. I tracked these omissions across batches, followed corrections through review and kept the examples for regression checks. A corrected line helps the current delivery. To assess model improvement, I would rerun the same examples against a fixed human reference.
 
 Sometimes the client and supplier interpreted an acceptance rule differently. I worked on an assistant to clarify those disagreements. A separate [fictional category example](examples/data-delivery-desk/) shows how the answer to one question about category depth changes which records need rework.
 
@@ -18,7 +18,7 @@ Sometimes the client and supplier interpreted an acceptance rule differently. I 
 
 - **Find the bottleneck.** The [early prototype](examples/prototype/) compared scene backlogs with recent capacity. I split collection and annotation into separate views in the full app. An empty annotation queue can mean collection has stalled. Compare both before moving people between tasks.
 - **Keep the original judgment.** A revision clears the current verdict for each changed line and keeps its first verdict. Reviewers can inspect **Activity** and export translation issues for regression checks. [Storage tests](tests/test_store.py) check that earlier versions survive a return.
-- **Count the right unit.** Scene-level spreadsheet updates helped my team reconcile supplier work. Here, a CSV export serves that purpose. Quality counts action lines, delivery counts distinct videos and reconciliation requires client acceptance. Sending a clip twice never doubles throughput.
+- **Count the right unit.** The public version exports a CSV for reconciliation. Quality counts action lines, delivery counts distinct videos and reconciliation requires client acceptance. Sending a clip twice never doubles throughput.
 
 ## Follow one fictional video
 
