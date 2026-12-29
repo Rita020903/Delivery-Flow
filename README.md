@@ -2,7 +2,11 @@
 
 **[Live demo](https://rita020903.github.io/Delivery-Flow/?lang=en)** · [60-second tour](https://rita020903.github.io/Delivery-Flow/?lang=en&tour=1) · [中文](README.zh-CN.md) · [Portfolio](https://rita020903.github.io/Rita020903/) · [Download source](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
 
-**A clip shows 100% accuracy after a supplier edits one word. Can the team count it as delivered?** Open **DF-0001** under **Guide and metrics** to see which line is missing from the denominator.
+Track video data for embodied AI from collection through annotation, client acceptance and supplier payment. Open a queue to see which clips need attention.
+
+[![Delivery Flow compares daily throughput and the current workload for 288 sample videos. The annotation queue holds 87 clips.](docs/screenshots/demo-en.jpg)](https://rita020903.github.io/Delivery-Flow/?lang=en)
+
+**Where is the backlog?** In the demo, 223 clips passed collection and 136 passed annotation. Select **Annotation** under **Current workload** to inspect the remaining 87.
 
 > The demo runs Python and SQLite in your browser using Pyodide. Reloading resets the sample workspace. Run locally to retain task history and use the HTTP API.
 
@@ -21,6 +25,8 @@ Sometimes the client and supplier interpreted an acceptance rule differently. I 
 - **Count the right unit.** The public version exports a CSV for reconciliation. Quality counts action lines, delivery counts distinct videos and reconciliation requires client acceptance. Sending a clip twice never doubles throughput.
 
 ## Follow one fictional video
+
+**A supplier fixed one word and accuracy rose to 100%. Is the clip ready for delivery?** Open **Guide** and choose **DF-0001** to check which line dropped out of the calculation.
 
 In **DF-0001** the paper star belongs on the left. The second line says `right`. Choose **Use sample revision**, check the change to `left` and follow the steps below.
 
