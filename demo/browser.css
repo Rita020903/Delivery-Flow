@@ -67,3 +67,19 @@
 @media (max-width: 480px) {
   #demo-label { grid-column: 1; grid-row: 2; font-size: 11px }
 }
+
+#demo-tour li[hidden] { display: none }
+#demo-tour li::before { content:attr(data-step) }
+#demo-tour .show-guide { color: var(--dim); font-size:12px; margin:0 15px 5px auto }
+#demo-tour:has(li[hidden]):not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center }
+#demo-tour:has(li[hidden]) .show-guide { grid-row:1; grid-column:2; margin-top:5px }
+#demo-tour:has(li[hidden]) ol { grid-template-columns:minmax(0,1fr); grid-column:1/-1; padding-block:9px }
+#drawer .guide-tip { margin:8px 0; font-size:13px; border-left:3px solid var(--signal); background:#fff5eb }
+@media(min-width:850px) {
+  #demo-tour ol:has(li[hidden]) li { grid-template-columns:auto auto minmax(0,1fr) auto; align-items:center }
+  #demo-tour ol:has(li[hidden]) li > * { grid-column:auto }
+}
+@media(max-width:480px) {
+  #demo-tour .show-guide { max-width:84px }
+  #demo-tour h2 { font-size:14px; line-height:1.4 }
+}

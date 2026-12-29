@@ -44,7 +44,22 @@ def buckets(items,field):
     return groups
 
 
-def dashboard(items,dates,today,offset):
+def capacity_plan(todo, signed_days, weekly):
+    """Plan at a fixed seven-day pace. Keep overdue days for extension math."""
+    days = max(0, signed_days)
+    capacity = weekly * days // 7
+    gap = max(0, todo - capacity)
+    # Round up to whole clips per day. No days left means renegotiate the date.
+    target = (todo + days - 1) // days if days else None
+    extra = (gap + days - 1) // days if days else None
+    extension = 0
+    if gap:
+        extension = ((7 * todo + weekly - 1) // weekly - signed_days) if weekly else None
+    return dict(weekly=weekly, capacity=capacity, gap=gap, target=target,
+                extra=extra, extension=extension)
+
+
+def dashboard(items,dates,today,offset,*,all_items=None):
     days=[(today-timedelta(days=i)).isoformat() for i in range(7,0,-1)]
     day_set=set(days)
     series=[dict(day=d,**{k:sum(dates[c["id"]].get(k)==d for c in items) for k in MILESTONES}) for d in days]
@@ -57,14 +72,25 @@ def dashboard(items,dates,today,offset):
     # The demand up to each due date includes all upstream unfinished cases.
     # Capacity is shared by deadlines, not allocated afresh to each batch.
     deadlines=[]
+    plans=[]
+    weekly = {k:sum(day[k] for day in series) for k in MILESTONES}
+    # Keep the same demand and change only the source of the historical pace.
+    shared = weekly if all_items is None else {
+        k:sum(dates[c["id"]].get(k) in day_set for c in all_items)
+        for k in MILESTONES
+    }
     todo={k:0 for k in MILESTONES}
     for due,group in sorted(buckets(items,"due").items()):
-        left=max(0,(today.fromisoformat(due)-today).days+1+offset)
+        days = (today.fromisoformat(due)-today).days+1+offset
+        left = max(0, days)
+        plan = {}
         check={}
         for k in MILESTONES:
             todo[k]+=sum(not measuring(c,k) for c in group)
-            cap=sum(day[k] for day in series)*left//7
-            check[k]=dict(todo=todo[k],capacity=cap,gap=max(0,todo[k]-cap))
+            scope = capacity_plan(todo[k], days, weekly[k])
+            plan[k] = dict(scope=scope, shared=capacity_plan(todo[k], days, shared[k]))
+            check[k]=dict(todo=todo[k],capacity=scope["capacity"],gap=scope["gap"])
+        plans.append(plan)
         deadlines.append(dict(due=due,days=left,batches=sorted(set(c["batch"] for c in group)),**check))
     return dict(**totals(items),quality=quality(items),groups=groups,series=series,
-                pace=pace,deadlines=deadlines,today=today.isoformat(),offset=offset)
+                pace=pace,deadlines=deadlines,plans=plans,today=today.isoformat(),offset=offset)

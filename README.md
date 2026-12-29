@@ -8,6 +8,8 @@ Trace a video for embodied AI from collection to supplier reconciliation. Select
 
 **Which clip is stuck, and why?** The pipeline opens on **Annotation**, the largest queue with 87 clips. Select **DF-0001**. Frame 2 puts the paper star on the left, but the caption says `right`. Choose **Open clip** to correct the line, then watch the clip move to the next queue.
 
+**Can the first batch meet its deadline?** Open **First projected shortfall**, select **Client acceptance** and choose **Focus on this batch**. Compare the batch’s recent pace with assigning the entire team to the same backlog. Try the suggested extension and check other stages before making a promise. [Review the capacity tests](tests/test_capacity.py).
+
 > The demo runs Python and SQLite in your browser using Pyodide. Reloading resets the sample workspace. Run locally to retain task history and use the HTTP API.
 
 ## Internship work and delivery decisions

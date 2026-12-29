@@ -67,7 +67,12 @@
   steps.firstElementChild.append(locate);
   locate.dataset.op = "case";
   locate.dataset.id = "DF-0001";
-  tour.append(title, steps);
+  let step = 0, expanded = false;
+  const showAll = document.createElement("button");
+  showAll.className = "show-guide";
+  showAll.type = "button";
+  showAll.onclick = () => { expanded = !expanded; translate(); };
+  tour.append(title, steps, showAll);
   document.querySelector("main > header").after(tour);
 
   function translate() {
@@ -79,9 +84,29 @@
       const [heading, instruction] = content.steps[i];
       item.children[0].textContent = heading;
       item.children[1].textContent = instruction;
+      item.hidden = !expanded && step !== i;
+      item.dataset.step = "0" + (i + 1);
     });
+    showAll.textContent = expanded ? (english ? "Current step" : "只看当前步骤") : (english ? "Show all steps" : "查看全部步骤");
+    showAll.setAttribute("aria-expanded", String(expanded));
     locate.textContent = content.locate + " →";
+    steps.children[step].append(locate);
   }
+  window.addEventListener("flow-clip", ({detail}) => {
+    if (detail.id !== "DF-0001" || tour.hidden) return;
+    step = ["ready","sent","accepted","paid"].includes(detail.status) ? 2 : 1;
+    translate();
+    const tip = document.createElement("p");
+    tip.className = "notice guide-tip";
+    tip.setAttribute("translate", "no");
+    const english = window.Lang?.en !== false;
+    const done = ["accepted","paid"].includes(detail.status);
+    tip.textContent = done
+      ? (english ? "Client accepted. Close this clip and open the projected shortfall to compare capacity." :
+        "客户已验收。关闭此条，点最早交期风险，对比两种产能安排。")
+      : (english ? copy.en : copy.zh).steps[step][1];
+    document.querySelector("#drawer .content")?.prepend(tip);
+  });
   window.addEventListener("langchange", translate);
   translate();
 })();

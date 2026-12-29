@@ -12,7 +12,7 @@ const groups={batch:'批次',vendor:'供应商',scene:'场景',room:'房间',tas
 const queues={capture:['plan','clip','retake'],annotation:['write','translate','review','fix','retry','appeal'],qa:['review','fix','retry','appeal'],ledger:['ready','sent','accepted','paid']};
 const palette={check:'var(--capture)',pass:'var(--label)',deliver:'var(--submitted)',accept:'var(--accepted)'};
 const labels={check:'采集通过',pass:'标注通过',deliver:'提交交付',accept:'客户验收'};
-const state={page:'overview',stage:'',filters:{},offset:0,group:'scene',q:'',n:0};
+const state={page:'overview',stage:'',filters:{},offset:0,due:'',milestone:'',group:'scene',q:'',n:0};
 // A clip occupies exactly one queue. Rework and appeals stay under annotation.
 const lanes=[
  {key:'capture',title:'采集环节',page:'capture',states:queues.capture,icon:nav.capture[1]},
@@ -111,13 +111,49 @@ function queuesCard(){
 function table(head,rows){
  return `<div class="wrap"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(cols=>`<tr>${cols.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length?'':'<div class="empty">当前范围内没有记录。</div>'}</div>`;
 }
+// Compare like-for-like demand. The global counterfactual gives this scope
+// every available slot. It does not change the live deadline or the ledger.
+function capacityComparison(node){
+ if(!d.deadlines.length)return '';
+ const firstRisk=d.deadlines.find(r=>node.some(k=>r[k].gap));
+ const selected=d.deadlines.find(r=>r.due===state.due)||firstRisk||d.deadlines[0];
+ const k=node.includes(state.milestone)?state.milestone:
+   node.find(key=>selected[key].gap)||node.at(-1);
+ const plan=d.plans[d.deadlines.indexOf(selected)][k];
+ const due=`<select aria-label="选择累计截止日" id="plan-due" class="compact">${d.deadlines.map(r=>
+   `<option value="${r.due}" ${r===selected?'selected':''}>${r.due} · ${r.batches.map(e).join(' / ')}</option>`).join('')}</select>`;
+ const stage=`<select aria-label="选择产能环节" id="plan-stage" class="compact">${node.map(key=>
+   `<option value="${key}" ${key===k?'selected':''}>${labels[key]}</option>`).join('')}</select>`;
+ const amount=(title,value)=>`<div><dt>${title}</dt><dd>${value}</dd></div>`;
+ const scenario=(name,stats)=>{
+  const shift=stats.extension;
+  const delta=stats.extra===null?'—':stats.extra;
+  const suggestion=shift===null?'暂无历史速率':shift===0?'可覆盖':
+    `${shift} 天`;
+  const apply=shift>0 && shift+d.offset<=30 ?
+    op('delay','试算所需顺延 →','link',`data-offset="${shift+d.offset}"`):'';
+  return `<article class="capacity-scenario"><div class="bar"><h3>${name}</h3>${stats.gap ? badge('缺 '+stats.gap+' 条','warn') : badge('可覆盖','good')}</div>
+   <dl>${amount('日均速率',unit(stats.weekly/7))}${amount('预计容量',stats.capacity)}
+   ${amount('每天额外完成',delta)}${amount('还需顺延',suggestion)}</dl>${apply}</article>`;
+ };
+ const filtered=Object.values(state.filters).some(Boolean);
+ return `<div class="capacity-head bar">
+   <div class="flex">${due}${stage}</div>
+   <div class="capacity-goal"><span>累计待办</span> <b>${selected[k].todo}</b> · <span>每天至少完成</span> <b>${plan.scope.target??'—'}</b></div>
+  </div>
+  <div class="capacity-pair">${scenario('当前范围速率',plan.scope)}${scenario('全局优先保障',plan.shared)}</div>
+  <p class="capacity-help">${filtered?'全局优先保障假设全部产能调给当前范围，可能挤占其他批次。':'当前显示全部视频。筛选一个批次后比较两种速率。'}
+    <span>按前七天日均速率估算。额外日量向上取整。单环节顺延仅供参考，仍需检查上下游。</span>
+    ${selected.days?'':'<span>可用天数为零，需重新约定交期。</span>'}
+    ${!filtered&&selected.batches.length===1?op('planBatch','只看该批次 →','link',`data-batch="${e(selected.batches[0])}"`):''}</p>`;
+}
 function risk(k){
  const node=state.page==='overview'?['check','pass','deliver','accept']:[k];
  const rows=d.deadlines.map(r=>[r.due+'<small>'+r.batches.map(e).join(' · ')+'</small>',r.days+' 天',...node.map(key=>{
   const m=r[key];return `${m.todo} / ${m.capacity}　${m.gap?badge('缺 '+m.gap+' 条','warn'):badge('可覆盖','good')}`;
  })]);
- const controls=`<label class="dim">模拟顺延 <select id="offset" aria-label="模拟顺延天数" class="compact">${[0,1,2,3,5,7,14,30].map(n=>`<option value="${n}" ${n===state.offset?'selected':''}>${n?'＋'+n+' 天':'按原计划'}</option>`).join('')}</select></label>`;
- return `<section class="card" id="projection" tabindex="-1"><div class="bar"><h2>截止风险推演</h2>${controls}</div>${table(['原截止日 / 批次','可用时间',...node.map(x=>labels[x]+' · 待办 / 容量')],rows)}
+ const controls=`<label class="dim">模拟顺延 <select id="offset" aria-label="模拟顺延天数" class="compact">${Array.from({length:31},(_,i)=>i).map(n=>`<option value="${n}" ${n===state.offset?'selected':''}>${n?'＋'+n+' 天':'按原计划'}</option>`).join('')}</select></label>`;
+ return `<section class="card" id="projection" tabindex="-1"><div class="bar"><h2>截止风险推演</h2>${controls}</div><div id="plan-switch">${capacityComparison(node)}</div>${table(['原截止日 / 批次','可用时间',...node.map(x=>labels[x]+' · 待办 / 容量')],rows)}
  <p class="note">按截止日累计尚未完成该环节的视频，包含上游未流入量。容量按近七日速率 × 剩余自然日向下取整，含今天。顺延只影响推演。各行缺口不可累加。</p></section>`;
 }
 function grouped(){
@@ -333,6 +369,20 @@ function render(){
  }
  if($('rows'))rows();
 }
+function replan(offset, batch){
+ state.due=$('plan-due').value;
+ state.milestone=$('plan-stage').value;
+ state.offset=offset;
+ if(batch){
+  chooseLane();
+  state.filters.batch=batch;
+  state.n=0;state.q='';
+ }
+ refresh().then(()=>{
+  $('projection')?.scrollIntoView({block:'start'});
+  $('projection')?.focus({preventScroll:true});
+ });
+}
 function setFilter(key,value){
  chooseLane();
  state.filters[key]=value;
@@ -350,7 +400,17 @@ document.addEventListener('change',event=>{
   $('queue-status').focus({preventScroll:true});
  }
  if(t.dataset.filter)setFilter(t.dataset.filter,t.value);
- if(t.id==='offset'){state.offset=Number(t.value);refresh()}
+ if(t.id==='offset'){
+  if($('plan-due'))replan(Number(t.value));
+  else {state.offset=Number(t.value);refresh()}
+ }
+ if(t.id==='plan-due'||t.id==='plan-stage'){
+  state.due=$('plan-due').value;
+  state.milestone=$('plan-stage').value;
+  const node=state.page==='overview'?Object.keys(labels):[state.page==='capture'?'check':'pass'];
+  $('plan-switch').innerHTML=capacityComparison(node);
+  $(t.id).focus({preventScroll:true});
+ }
 });
 document.addEventListener('input',event=>{
  if(event.target.id==='search'){state.q=event.target.value;state.n=0;rows()}
@@ -373,9 +433,13 @@ document.addEventListener('click',event=>{
    $('records').scrollIntoView({block:'start'});
    $('search').focus({preventScroll:true});
    break;
+  case 'delay':replan(Number(a.offset));break;
+  case 'planBatch':replan(state.offset,a.batch);break;
   case 'forecast':
+   state.due='';state.milestone='';
+   $('plan-switch').innerHTML=capacityComparison(Object.keys(labels));
    $('projection').focus({preventScroll:true});$('projection').scrollIntoView({block:'start'});break;
-  case 'reset':chooseLane();Object.assign(state,{filters:{},n:0,q:'',stage:'',offset:0});refresh();break;
+  case 'reset':chooseLane();Object.assign(state,{filters:{},n:0,q:'',stage:'',offset:0,due:'',milestone:''});refresh();break;
   case 'go':go(a.page,a.stage);if(a.stage)$('records')?.scrollIntoView();break;
   case 'stage':state.stage=a.key;state.n=0;render();break;
   case 'group':state.group=a.key;render();break;

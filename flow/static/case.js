@@ -111,6 +111,7 @@ function drawCase(message=''){
  ${last?`<div class="notice ${['fail','return','reshoot','appeal','deny'].includes(last.action)?'orange':''}">最近备注 · ${e(last.note)}</div>`:''}</section>
  ${formFor(c)}${historyHtml()}</div>`;
  drawer.scrollTop=0;
+ if($('demo-tour'))window.dispatchEvent(new CustomEvent('flow-clip',{detail:{id:c.id,status:c.status}}));
 }
 async function openCase(id,message=''){
  const seq=++caseRequest;

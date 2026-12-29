@@ -1029,3 +1029,28 @@ h1 { line-height: 1.3 }
   .logo { font-size: 15px }
   .logo img { width: 26px; height: 26px }
 }
+
+/* Scope and global capacity are alternate assumptions on the same demand. */
+#projection { scroll-margin-top: 75px }
+.capacity-head { margin: 16px 0 10px }
+.capacity-head select { font-size: 13px; min-width: 0; max-width: 100%; text-overflow: ellipsis }
+.capacity-head .flex { max-width: 100% }
+.capacity-goal { font-size: 13px; color: var(--dim) }
+.capacity-goal b { font: 600 16px var(--mono); color: var(--ink) }
+.capacity-pair { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px }
+.capacity-scenario { padding: 14px; border: 1px solid var(--line); background: #f7fafb; border-radius: 3px }
+.capacity-scenario h3 { font-size: 14px; margin: 0; color: var(--ink) }
+.capacity-scenario dl { margin: 12px 0 0; display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px }
+.capacity-scenario dt { font-size: 12px; color: var(--dim) }
+.capacity-scenario dd { font: 600 15px var(--mono); margin: 4px 0 0 }
+.capacity-scenario button { margin-top: 9px }
+.capacity-help { color: var(--dim); line-height: 1.65; font-size: 12px; margin: 10px 0 16px }
+.capacity-help button { display:inline; margin-left: 4px; font-size: 13px; white-space: normal }
+@media(max-width: 1120px) {
+  .capacity-scenario dl { grid-template-columns: repeat(2, minmax(0,1fr)) }
+}
+@media(max-width: 720px) {
+  .capacity-pair { grid-template-columns: minmax(0,1fr) }
+  .capacity-head .flex, .capacity-head select { width: 100% }
+  .capacity-scenario button { min-height: 32px }
+}

@@ -1,6 +1,23 @@
 // English display strings. Keep the original data and form values for the API.
 window.PortfolioEnglish = {
   labels: {
+    "选择累计截止日": "Cumulative due date",
+    "选择产能环节": "Milestone for planning",
+    "暂无历史速率": "No throughput",
+    "试算所需顺延 →": "Try this extension →",
+    "日均速率": "Clips/day",
+    "预计容量": "Capacity",
+    "每天额外完成": "Extra per day",
+    "还需顺延": "Extra days",
+    "累计待办": "Due by this date",
+    "每天至少完成": "Daily target",
+    "当前范围速率": "Pace in this selection",
+    "全局优先保障": "All capacity assigned here",
+    "全局优先保障假设全部产能调给当前范围，可能挤占其他批次。": "Giving all capacity to these clips may delay other batches.",
+    "当前显示全部视频。筛选一个批次后比较两种速率。": "All clips are selected. Filter to one batch to compare the two scenarios.",
+    "按前七天日均速率估算。额外日量向上取整。单环节顺延仅供参考，仍需检查上下游。": "Based on the previous seven days. Extra clips per day round up. Check other milestones before changing a deadline.",
+    "可用天数为零，需重新约定交期。": "No days left. Renegotiate the deadline.",
+    "只看该批次 →": "Focus on this batch →",
     "交付总览": "Pipeline",
     "视频交付流水线": "Video delivery pipeline",
     "视频当前环节": "Current stage by clip",
