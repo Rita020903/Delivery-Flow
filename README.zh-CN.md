@@ -1,6 +1,6 @@
 # Delivery Flow · 数据交付工作台
 
-**[在线体验](https://rita020903.github.io/Delivery-Flow/?lang=zh)** · [一分钟导览](https://rita020903.github.io/Delivery-Flow/?lang=zh&tour=1) · [English](README.md) · [个人作品集](https://rita020903.github.io/AI-QA-Lab/portfolio/?lang=zh) · [下载源码](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
+**[在线体验](https://rita020903.github.io/Delivery-Flow/?lang=zh)** · [一分钟导览](https://rita020903.github.io/Delivery-Flow/?lang=zh&tour=1) · [English](README.md) · [个人作品集](https://rita020903.github.io/Rita020903/?lang=zh) · [下载源码](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
 
 **供应商改了一个词，单条视频的正确率就到了 100%。现在能算交付吗？** 打开「使用指南与指标口径」里的 **DF-0001**，看哪一行暂时离开了分母。
 

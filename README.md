@@ -1,6 +1,6 @@
 # Delivery Flow
 
-**[Live demo](https://rita020903.github.io/Delivery-Flow/?lang=en)** · [60-second tour](https://rita020903.github.io/Delivery-Flow/?lang=en&tour=1) · [中文](README.zh-CN.md) · [Portfolio](https://rita020903.github.io/AI-QA-Lab/portfolio/) · [Download source](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
+**[Live demo](https://rita020903.github.io/Delivery-Flow/?lang=en)** · [60-second tour](https://rita020903.github.io/Delivery-Flow/?lang=en&tour=1) · [中文](README.zh-CN.md) · [Portfolio](https://rita020903.github.io/Rita020903/) · [Download source](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
 
 **A clip shows 100% accuracy after a supplier edits one word. Can the team count it as delivered?** Open **DF-0001** under **Guide and metrics** to see which line is missing from the denominator.
 
