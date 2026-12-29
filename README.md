@@ -2,11 +2,11 @@
 
 **[Live demo](https://rita020903.github.io/Delivery-Flow/?lang=en)** · [60-second tour](https://rita020903.github.io/Delivery-Flow/?lang=en&tour=1) · [中文](README.zh-CN.md) · [Portfolio](https://rita020903.github.io/Rita020903/) · [Download source](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
 
-Track video data for embodied AI from collection through annotation, client acceptance and supplier payment. Open a queue to see which clips need attention.
+Trace a video for embodied AI from collection to supplier reconciliation. Select a stage, compare the action storyboard with a flagged translation and follow the corrected clip through client acceptance.
 
-[![Delivery Flow compares daily throughput and the current workload for 288 sample videos. The annotation queue holds 87 clips.](docs/screenshots/demo-en.jpg)](https://rita020903.github.io/Delivery-Flow/?lang=en)
+[![Six pipeline stages for 288 sample videos. The 87-clip annotation queue opens beside the storyboard and mistranslated second action of DF-0001.](docs/screenshots/demo-en.jpg)](https://rita020903.github.io/Delivery-Flow/?lang=en)
 
-**Where is the backlog?** In the demo, 223 clips passed collection and 136 passed annotation. Select **Annotation** under **Current workload** to inspect the remaining 87.
+**Which clip is stuck, and why?** The pipeline opens on **Annotation**, the largest queue with 87 clips. Select **DF-0001**. Frame 2 puts the paper star on the left, but the caption says `right`. Choose **Open clip** to correct the line, then watch the clip move to the next queue.
 
 > The demo runs Python and SQLite in your browser using Pyodide. Reloading resets the sample workspace. Run locally to retain task history and use the HTTP API.
 
@@ -26,9 +26,9 @@ Sometimes the client and supplier interpreted an acceptance rule differently. I 
 
 ## Follow one fictional video
 
-**A supplier fixed one word and accuracy rose to 100%. Is the clip ready for delivery?** Open **Guide** and choose **DF-0001** to check which line dropped out of the calculation.
+**A supplier fixed one word and accuracy rose to 100%. Is the clip ready for delivery?** Open **DF-0001** in the annotation queue to see which line drops out of the calculation.
 
-In **DF-0001** the paper star belongs on the left. The second line says `right`. Choose **Use sample revision**, check the change to `left` and follow the steps below.
+Choose **Use sample revision**, check the change to `left` and follow the steps below.
 
 | Step | First review | Current review | What the team can do |
 | --- | --- | --- | --- |
@@ -51,9 +51,9 @@ python3 run.py
 
 On Windows, use `py -3 run.py`. Open [http://127.0.0.1:8751](http://127.0.0.1:8751). Stop with Ctrl+C.
 
-The default workspace starts with 288 fictional video tasks. To start before capture, open **DF-0002** under **Guide and metrics**. Confirm the clip ID, review the instruction, record the Chinese steps and submit English translations. Try the sample mistranslation to explore rejection and rework.
+The default workspace starts with 288 fictional video tasks. To start before capture, open **DF-0002** in the **Collection** queue. Confirm the clip ID, review the instruction, record the Chinese steps and submit English translations. Try the sample mistranslation to explore rejection and rework.
 
-Video IDs and text storyboards stand in for media. Sample translations are scripted. Rule-based cues support human review. No model, external delivery channel or payment service is connected.
+Video IDs, illustrated paper-star sequences and written action steps stand in for video files. Sample translations are scripted. Rule-based cues support human review. No model, external delivery channel or payment service is connected.
 
 Under **Quality & rework**, export **Compare revisions** to inspect each disputed step's original text, most recent rejected version, rationale and current verdict. Manually check revised examples before using them in regression tests. This subset cannot estimate batch accuracy.
 

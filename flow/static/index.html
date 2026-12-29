@@ -3,21 +3,34 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Delivery Flow · 数据交付工作台</title>
-<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/language.css">
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/language.css">
+<link rel="stylesheet" href="/style.css">
     <script defer src="/en.js"></script>
     <script defer src="/language.js"></script>
     <script defer src="/app.js"></script><script defer src="/case.js"></script>
 </head>
 <body>
-<aside><div class="logo"><img src="/mark.svg" width="30" alt="">Delivery Flow</div>
-<div class="language-switch"></div>
-      <div class="project"><small>当前工作区</small><strong id="project">视频数据交付</strong></div>
-<nav id="nav" aria-label="主导航"></nav>
-<div class="foot"><button data-op="guide">?　使用指南与指标口径</button><small><span class="dot"></span>本机 SQLite　·　离线工作区</small></div></aside>
+<div class="mast">
+  <div class="mast-inner">
+    <div class="logo"><img src="/mark.svg" width="32" height="32" alt="">Delivery Flow</div>
+    <nav id="nav" aria-label="主导航"></nav>
+    <div class="language-switch"></div>
+  </div>
+</div>
 <main>
-<header><div><h1 id="heading">交付总览</h1><div class="sub" id="sub"></div></div><div class="tools"><button data-op="guide" id="guide">指标说明</button><button data-op="refresh" id="refresh">刷新</button><button data-op="import" class="main">＋　导入任务</button></div></header>
-<div id="filters"></div><div id="body" aria-live="polite">正在加载工作区…</div>
+  <header>
+    <div class="page-title">
+      <h1 id="heading">视频交付流水线</h1>
+      <div class="sub"><span id="project"></span><span id="sub"></span></div>
+    </div>
+    <div class="tools">
+      <button data-op="guide" id="guide">指标说明</button>
+      <button data-op="refresh" id="refresh">刷新</button>
+      <button data-op="import" class="main">＋　导入任务</button>
+    </div>
+  </header>
+  <div id="filters"></div>
+  <div id="body" aria-live="polite">正在加载工作区…</div>
 </main>
 <dialog id="modal"></dialog>
 <dialog id="drawer" aria-label="任务处理"></dialog>

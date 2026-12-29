@@ -1,4 +1,4 @@
-/* The guide only moves focus. Each change to the sample workspace is a user action. */
+/* The guide can open one clip. Each change to the sample workspace is a user action. */
 (() => {
   "use strict";
   const copy = {
@@ -7,7 +7,7 @@
       "steps": [
         [
           "Find the error",
-          "Open Guide and choose DF-0001. Line 2 puts the paper star on the right. The scene calls for the left."
+          "Open DF-0001 from the annotation queue. The storyboard places the star on the left, but line 2 says “right”."
         ],
         [
           "Check the revision",
@@ -18,14 +18,14 @@
           "Send to client and accept the delivery. Only now can you reconcile the ¥12.50 video fee."
         ]
       ],
-      "locate": "Locate Guide"
+      "locate": "Open DF-0001"
     },
     "zh": {
       "title": "错译修好后，这条视频何时才能对账？",
       "steps": [
         [
           "定位错误",
-          "打开「指标说明」，选择 DF-0001。第二行把纸星译成了放入右格，分镜要求放入左格。"
+          "从标注环节打开 DF-0001。分镜要求纸星放入左格，第二行却译成了放入右格。"
         ],
         [
           "复验修订稿",
@@ -36,18 +36,26 @@
           "选择「提交客户验收」，再点「客户验收通过」。此时这条视频才可以按 ¥12.50 对账。"
         ]
       ],
-      "locate": "定位指标说明"
+      "locate": "打开 DF-0001"
     }
   };
-  const tour = document.createElement("details");
+  const toggle = document.createElement("button");
+  toggle.id = "demo-toggle";
+  toggle.type = "button";
+  toggle.setAttribute("translate", "no");
+  toggle.setAttribute("aria-controls", "demo-tour");
+  document.querySelector("main > header .tools").prepend(toggle);
+
+  const tour = document.createElement("section");
   tour.id = "demo-tour";
   tour.setAttribute("translate", "no");
-  tour.open = new URLSearchParams(location.search).get("tour") === "1";
-
-  const summary = document.createElement("summary");
-  const label = document.createElement("span");
-  const title = document.createElement("span");
-  summary.append(label, title);
+  tour.hidden = new URLSearchParams(location.search).get("tour") !== "1";
+  toggle.setAttribute("aria-expanded", String(!tour.hidden));
+  toggle.addEventListener("click", () => {
+    tour.hidden = !tour.hidden;
+    toggle.setAttribute("aria-expanded", String(!tour.hidden));
+  });
+  const title = document.createElement("h2");
   const steps = document.createElement("ol");
   for (let i = 0; i < copy.en.steps.length; i++) {
     const item = document.createElement("li");
@@ -57,30 +65,23 @@
   const locate = document.createElement("button");
   locate.type = "button";
   steps.firstElementChild.append(locate);
-  tour.append(summary, steps);
-  document.querySelector("main").prepend(tour);
+  locate.dataset.op = "case";
+  locate.dataset.id = "DF-0001";
+  tour.append(title, steps);
+  document.querySelector("main > header").after(tour);
 
   function translate() {
     const english = window.Lang?.en !== false;
     const content = english ? copy.en : copy.zh;
-    label.textContent = english ? "60-second tour" : "60 秒上手";
+    toggle.textContent = english ? "60-second tour" : "60 秒上手";
     title.textContent = content.title;
     Array.from(steps.children).forEach((item, i) => {
       const [heading, instruction] = content.steps[i];
       item.children[0].textContent = heading;
       item.children[1].textContent = instruction;
     });
-    locate.textContent = content.locate + " ↓";
+    locate.textContent = content.locate + " →";
   }
   window.addEventListener("langchange", translate);
   translate();
-
-  locate.addEventListener("click", () => {
-    const target = document.querySelector("#guide");
-    if (!target) return;
-    target.classList.add("demo-spotlight");
-    target.addEventListener("blur", () => target.classList.remove("demo-spotlight"), { once: true });
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "center", inline: "nearest" });
-  });
 })();

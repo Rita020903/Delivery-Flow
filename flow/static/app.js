@@ -10,9 +10,20 @@ const nav={
  records:['全部明细','M3 4h18v16H3zM3 9h18M3 14h18M9 9v11','检索任意任务，查看全程快照与处理记录']};
 const groups={batch:'批次',vendor:'供应商',scene:'场景',room:'房间',task:'任务',variant:'变体'};
 const queues={capture:['plan','clip','retake'],annotation:['write','translate','review','fix','retry','appeal'],qa:['review','fix','retry','appeal'],ledger:['ready','sent','accepted','paid']};
-const palette={check:'#3558c8',pass:'#758fc8',deliver:'#5d687f',accept:'#ae8a5c'};
+const palette={check:'var(--capture)',pass:'var(--label)',deliver:'var(--submitted)',accept:'var(--accepted)'};
 const labels={check:'采集通过',pass:'标注通过',deliver:'提交交付',accept:'客户验收'};
-const state={page:'overview',stage:'',filters:{},offset:0,group:'scene',q:'',n:0,busy:false};
+const state={page:'overview',stage:'',filters:{},offset:0,group:'scene',q:'',n:0};
+// A clip occupies exactly one queue. Rework and appeals stay under annotation.
+const lanes=[
+ {key:'capture',title:'采集环节',page:'capture',states:queues.capture,icon:nav.capture[1]},
+ {key:'annotation',title:'标注环节',page:'annotation',states:queues.annotation,icon:nav.annotation[1]},
+ {key:'ready',title:'待交付',page:'ledger',states:['ready'],icon:'M3 9l9-5 9 5v10l-9 3-9-3z M3 9l9 4 9-4M12 13v9M7 6.8l9 4.2'},
+ {key:'sent',title:'客户验收中',page:'ledger',states:['sent'],icon:nav.qa[1]},
+ {key:'accepted',title:'可对账',page:'ledger',states:['accepted'],icon:nav.ledger[1]},
+ {key:'paid',title:'已对账',page:'ledger',states:['paid'],icon:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9M8 12l3 3 5-6'}
+];
+const focusQueue={lane:'',status:'',clip:''};
+const glyph=path=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
 let d,serial=0,timer;
 const unit=n=>Number(n).toFixed(1);
 const percent=(a,b)=>b?unit(100*a/b)+'%':'—';
@@ -94,9 +105,8 @@ function chart(keys){
 }
 function queuesCard(){
  const p=state.page;
- const defs=p==='overview'?[['采集环节','capture',queues.capture],['标注环节','annotation',queues.annotation],['待交付','ledger',['ready']],['客户验收中','ledger',['sent']],['可对账','ledger',['accepted']],['已对账','ledger',['paid']]]:
- queues[p].map(k=>[d.states[k],p,[k]]);
- return `<section class="card"><div class="bar"><h2>${p==='overview'?'当前任务分布':'节点待办'}</h2><small>点击查看明细</small></div><div class="stages">${defs.map(([name,page,keys])=>op('go',`<span>${name}</span>${rail(sum(keys),Math.max(1,...defs.map(g=>sum(g[2]))),'#819bd5')}<b>${sum(keys)}</b>`,'station',`data-page="${page}" data-stage="${keys.length===1?keys[0]:''}"`)).join('')}</div></section>`;
+ const defs=queues[p].map(k=>[d.states[k],p,[k]]);
+ return `<section class="card"><div class="bar"><h2>节点待办</h2><small>点击查看明细</small></div><div class="stages">${defs.map(([name,page,keys])=>op('go',`<span>${name}</span>${rail(sum(keys),Math.max(1,...defs.map(g=>sum(g[2]))),'#819bd5')}<b>${sum(keys)}</b>`,'station',`data-page="${page}" data-stage="${keys.length===1?keys[0]:''}"`)).join('')}</div></section>`;
 }
 function table(head,rows){
  return `<div class="wrap"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(cols=>`<tr>${cols.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length?'':'<div class="empty">当前范围内没有记录。</div>'}</div>`;
@@ -107,7 +117,7 @@ function risk(k){
   const m=r[key];return `${m.todo} / ${m.capacity}　${m.gap?badge('缺 '+m.gap+' 条','warn'):badge('可覆盖','good')}`;
  })]);
  const controls=`<label class="dim">模拟顺延 <select id="offset" aria-label="模拟顺延天数" class="compact">${[0,1,2,3,5,7,14,30].map(n=>`<option value="${n}" ${n===state.offset?'selected':''}>${n?'＋'+n+' 天':'按原计划'}</option>`).join('')}</select></label>`;
- return `<section class="card"><div class="bar"><h2>截止风险推演</h2>${controls}</div>${table(['原截止日 / 批次','可用时间',...node.map(x=>labels[x]+' · 待办 / 容量')],rows)}
+ return `<section class="card" id="projection" tabindex="-1"><div class="bar"><h2>截止风险推演</h2>${controls}</div>${table(['原截止日 / 批次','可用时间',...node.map(x=>labels[x]+' · 待办 / 容量')],rows)}
  <p class="note">按截止日累计尚未完成该环节的视频，包含上游未流入量。容量按近七日速率 × 剩余自然日向下取整，含今天。顺延只影响推演。各行缺口不可累加。</p></section>`;
 }
 function grouped(){
@@ -165,29 +175,166 @@ function rows(){
  ${table(['视频编号','任务 / 房间 / 变体','供应商','当前节点',state.page==='ledger'?'单价 / 对账单':'步骤 / 问题','截止日期','操作'],lines)}
  <div class="pager"><span class="dim">共 ${items.length} 条</span><div class="flex">${op('prev','上一页','compact',state.n?'':'disabled')}${state.n+1} / ${last+1}${op('next','下一页','compact',state.n===last?'disabled':'')}</div></div>`;
 }
+
+function chooseLane(key=''){
+ Object.assign(focusQueue,{lane:key,status:'',clip:''});
+}
+function forecastLink(){
+ for(const r of d.deadlines){
+  const step=Object.keys(labels).find(k=>r[k].gap);
+  if(step) return op('forecast',
+   `<span>最早交期风险</span><b>${e(r.due)}${state.offset?` (+${state.offset} 天)`:''}</b><span>${labels[step]}</span><strong>缺 ${r[step].gap} 条</strong> ↓`,
+   'projection-link flagged');
+ }
+ return op('forecast','查看交期 ↓','projection-link');
+}
+function pipeline(){
+ const sizes=lanes.map(lane=>sum(lane.states));
+ const maxOpen=Math.max(...sizes.slice(0,-1));
+ const autoIndex=maxOpen?sizes.indexOf(maxOpen):sizes.at(-1)?lanes.length-1:0;
+ // When a review advances the selected clip, show its new queue on return.
+ const tracked=d.records.find(c=>c.id===focusQueue.clip);
+ const selected=lanes.find(lane=>lane.states.includes(tracked?.status))||
+  lanes.find(lane=>lane.key===focusQueue.lane)||lanes[autoIndex];
+ if(tracked&&focusQueue.status!==tracked.status)focusQueue.status='';
+ const steps=lanes.map((lane,i)=>{
+  const isLargest=maxOpen>0&&sizes[i]===maxOpen&&lane.key!=='paid';
+  const text=`<span class="junction">${glyph(lane.icon)}</span>
+    <span class="lane-name">${lane.title}</span><b>${sizes[i]}</b>
+    ${isLargest?'<small>最大待办队列</small>':''}`;
+  return op('lane',text,'lane',`data-key="${lane.key}" aria-pressed="${selected===lane}" aria-controls="queue-view"`);
+ }).join('');
+ return `<section class="lineboard" aria-label="视频当前环节">
+  <div class="lanes" role="group" aria-label="流水线环节">${steps}</div>
+  <div class="totals">
+   <span>验收进度总计</span>
+   <b>${d.accept} / ${d.total} · ${percent(d.accept,d.total)}</b>
+   ${rail(d.accept,d.total)}
+   <span>待对账金额</span><b>${money(d.payable)}</b>
+   ${d.total?forecastLink():''}
+  </div>
+ </section><div id="queue-view">${queuePanel(selected)}</div>`;
+}
+function queuePanel(lane){
+ const keys=lane.states;
+ const clips=d.records.filter(c=>keys.includes(c.status)&&(!focusQueue.status||focusQueue.status===c.status))
+  .sort((a,b)=>a.due.localeCompare(b.due)||a.id.localeCompare(b.id));
+ const currentClip=clips.find(c=>c.id===focusQueue.clip)||clips[0];
+ focusQueue.clip=currentClip?.id||'';
+ const stateSelect=keys.length>1?`<select id="queue-status" aria-label="筛选队列状态">
+   <option value="">全部状态 · ${sum(keys)}</option>
+   ${keys.map(k=>`<option value="${k}" ${focusQueue.status===k?'selected':''}>${d.states[k]} · ${sum([k])}</option>`).join('')}
+  </select>`:'';
+ const items=clips.map(c=>op('preview',
+    `<span class="clip-id">${e(c.id)}</span>
+     <span class="clip-task">${e(c.task)} <small>${e(c.variant)}</small></span>
+     ${statusTag(c.status)}<time datetime="${e(c.due)}">${e(c.due)}</time>`,
+    'queue-item',`data-id="${e(c.id)}" aria-pressed="${currentClip===c}" aria-controls="clip-panel"`)).join('');
+ const detail=op('fullQueue','查看完整队列 ↗','link',`data-page="${lane.page}" data-stage="${keys.length===1?keys[0]:focusQueue.status}"`);
+ return `<section class="lane-queue">
+  <div class="queue-top"><h2>${lane.title} · ${clips.length} 条</h2>${stateSelect}</div>
+  <div class="queue-caption"><span>视频编号</span><span>任务</span><span>当前节点</span><span>截止日期 ↑</span></div>
+  <div class="clip-list">${items||'<div class="empty">该环节当前没有视频。</div>'}</div>
+  <div class="queue-bottom"><small>按截止日排列</small>${detail}</div>
+ </section>
+ <section id="clip-panel" aria-label="追踪记录" aria-live="polite">
+  ${currentClip?'正在加载视频任务…':'<div class="empty">请选择其他环节或清空筛选。</div>'}
+ </section>`;
+}
+// Only this built-in storyboard has drawings. Other scripts keep their original steps.
+function starFrames(left){
+ const star='<path d="M0-15 4-5 15-4 7 3 9 14 0 8-9 14-7 3-15-4-4-5Z" fill="#ff9c37" stroke="#9e4404" stroke-width="1.4"/><path d="M0-15V0L15-4M0 0 9 14M0 0-9 14M0 0-15-4" fill="none" stroke="#b95507" stroke-width=".8"/>';
+ const tray='<path d="M15 34 76 13 126 31 65 54Z" fill="#f9fbfc"/><path d="M15 34v11l50 21 61-23V31L65 54Z" fill="#d2dfe5"/><path d="M65 54V66M26 34 76 18 114 31 65 48Z"/>';
+ const box='<path d="M14 35 78 12 126 30 63 54Z" fill="#d7e4e8"/><path d="M14 35v16l49 20 63-25V30L63 54Z" fill="#f5f8fa"/><path d="M63 54v17l63-25V30Z" fill="#b1c3cf"/><path d="M46 24 95 42"/>';
+ return [
+  [tray+`<g transform="translate(63 25) scale(.85)">${star}</g><path d="M63 10V1m-4 4 4-4 4 4" stroke="#ba490c"/>`,'抓取纸星'],
+  [box+`<g transform="translate(${left?'54 36':'86 24'}) scale(.76 .56)">${star}</g>`,left?'放到左格':'放到右格'],
+  [box+'<path d="M12 30 78 6 128 25V34L63 59 12 38Z" fill="#e3ebf0"/><path d="M12 30 63 50 128 25M63 50V59"/><path d="M38 21 102 45" stroke="#e56513" stroke-width="5"/>','盖上盒盖']
+ ].map(([paths,caption],i)=>`<div class="frame-step"><svg viewBox="0 0 140 78" stroke="#385162" stroke-width="1.65" stroke-linejoin="round" fill="none" aria-hidden="true">${paths}</svg><span>0${i+1}　${caption}</span></div>`).join('');
+}
+function storyboard(c){
+ const sample=c.example;
+ if(!sample)return `<p class="instruction" translate="no">${e(c.instruction)}</p>`;
+ const star=sample.task==='收纳纸星';
+ const steps=star?starFrames(sample.variant==='放入左格'):sample.steps.map(([text],i)=>
+  `<div class="frame-step"><b>0${i+1}</b><span>${e(text)}</span></div>`).join('');
+ return `<div class="filmstrip ${star?'drawn':''}" aria-label="模拟分镜">${steps}</div>`;
+}
+function clipPanel(c){
+ const flagged=c.lines.find(r=>r.last===false)||c.lines.find(r=>r.last===null&&r.issue)||c.lines.find(r=>r.flags?.length);
+ const row=flagged||c.lines.find(r=>r.issue)||c.lines[0];
+ const inspect=row?`<div class="caption-line">
+  <div class="flex"><strong>第 ${c.lines.indexOf(row)+1} 行</strong>
+   ${row.last===false?badge(row.issue||'退回','bad'):row.last===true?badge('通过','good'):badge('未判定','plain')}
+   ${(row.flags||[]).map(t=>badge(t,'warn')).join(' ')}
+  </div>
+  <p lang="zh-CN" translate="no">${e(row.zh)}</p>
+  ${row.en?`<p lang="en" translate="no">${e(row.en)}</p>`:'<p>待翻译</p>'}
+ </div>`:c.example?`<div class="caption-line"><strong>原始指令</strong><p translate="no">${e(c.instruction)}</p></div>`:'';
+ return `<div class="queue-top">
+  <h2>${e(c.id)}　${statusTag(c.status)}</h2>
+  ${op('case',c.status==='paid'?'查看任务 →':'打开任务 →','main',`data-id="${e(c.id)}"`)}
+ </div><div class="preview-content">
+  <div class="clip-info"><span>${e(c.vendor)} · ${e(c.batch)}</span><span>${c.example?'模拟分镜':'原始指令'}</span></div>
+  ${storyboard(c)}${inspect}
+ </div>`;
+}
+async function inspectClip(){
+ const panel=$('clip-panel'),id=focusQueue.clip;
+ if(!id||!panel)return;
+ // A slower request must never overwrite a subsequent selection or refresh.
+ const output=document.createElement('div');
+ output.textContent='正在加载视频任务…';
+ panel.replaceChildren(output);
+ try {
+  const response=await api('case?id='+encodeURIComponent(id));
+  if(panel.firstChild===output&&panel.isConnected)panel.innerHTML=clipPanel(response.case);
+ }catch(error){
+  if(panel.firstChild===output&&panel.isConnected)output.textContent=error.message;
+ }
+}
+function showQueue(key){
+ chooseLane(key);
+ $('line-container').innerHTML=pipeline();
+ inspectClip();
+ document.querySelector('.lane[aria-pressed=true]').focus({preventScroll:true});
+}
+
 function render(){
  const p=state.page;
- $('heading').textContent=nav[p][0];$('sub').textContent=nav[p][2]+'　·　'+d.today;
- $('project').textContent=d.has_demo?'创作工坊 · 模拟项目':'本地任务工作区';
- $('nav').innerHTML=Object.entries(nav).map(([key,[title,path]],i)=>(['工作台','生产环节','','','数据管理',''][i]?`<label>${['工作台','生产环节','','','数据管理',''][i]}</label>`:'')+op('go',`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>${title}`,'',`data-page="${key}" aria-current="${key===p}"`)).join('');
+ $('heading').textContent=p==='overview'?'视频交付流水线':nav[p][0];
+ $('sub').textContent=(p==='overview'?'':nav[p][2]+'　·　')+d.today;
+ $('project').textContent=p==='overview'?(d.has_demo?'创作工坊 · 模拟项目':'本地任务工作区')+'　/　':'';
+ $('nav').innerHTML=Object.entries(nav).map(([key,[title]])=>
+  op('go',title,'',`data-page="${key}" aria-current="${key===p}"`)).join('');
  $('filters').innerHTML=Object.entries(groups).filter(([k])=>['scene','vendor','batch'].includes(k)||state.filters[k]||p==='records').map(([k,v])=>select(v,d.options[k],state.filters[k],true,`data-filter="${k}"`)).join('')+
  op('reset','清空筛选')+`<small class="push">范围内 ${d.total} 条视频</small>`;
- const fixed=`<div class="kpis">${viewStats()}</div>`;
- const stats=p==='overview'||p==='capture'||p==='annotation';
- let body=fixed;
- if(stats){
-  const keys=p==='overview'?['check','pass','deliver','accept']:p==='capture'?['check']:['pass'];
-  body+=`<div class="two">${chart(keys)}${queuesCard()}</div>`;
-  if(p==='overview')body+=risk()+grouped();
-  else body+=recordsBox()+risk(keys[0])+grouped();
- }else if(p==='ledger'){
+ let body='';
+ if(p==='overview'){
+  body=`<div id="line-container">${pipeline()}</div>`+
+   `<div class="trend-pair">${chart(Object.keys(labels))}${grouped()}</div>`+risk();
+ }else{
+  body=`<div class="kpis">${viewStats()}</div>`;
+  if(p==='capture'||p==='annotation'){
+   const key=p==='capture'?'check':'pass';
+   body+=`<div class="two">${chart([key])}${queuesCard()}</div>`+recordsBox()+risk(key)+grouped();
+  }else if(p==='ledger'){
   body+=`<div class="notice between"><div>客户验收后按视频计价，选择单个状态可批量处理。导出按顶部范围，包含所有分页。</div><div class="tools">${download('delivery','已提交双语表')}${download('ledger','验收对账表')}</div></div>`+recordsBox()+grouped();
  }else if(p==='qa')body+=issueCard()+`<div class="notice between">按顶部范围导出有过退回记录的步骤，包含初译、退回版本和当前判定。${download('issues','问题行对照表')}</div>`+grouped()+recordsBox();
- else body+=recordsBox();
+  else body+=recordsBox();
+ }
  $('body').innerHTML=body;
+ if(p==='overview'){
+  const chosen=document.querySelector('.queue-item[aria-pressed=true]');
+  if(chosen&&chosen.offsetTop+chosen.offsetHeight>chosen.parentElement.clientHeight){
+   chosen.parentElement.scrollTop=chosen.offsetTop;
+  }
+  inspectClip();
+ }
  if($('rows'))rows();
 }
 function setFilter(key,value){
+ chooseLane();
  state.filters[key]=value;
  if(key==='scene')for(const k of ['room','task','variant'])delete state.filters[k];
  if(key==='task')delete state.filters.variant;
@@ -195,6 +342,13 @@ function setFilter(key,value){
 }
 document.addEventListener('change',event=>{
  const t=event.target;
+ if(t.id==='queue-status'){
+  focusQueue.status=t.value;focusQueue.clip='';
+  const lane=lanes.find(l=>l.key===document.querySelector('.lane[aria-pressed=true]').dataset.key);
+  focusQueue.lane=lane.key;
+  $('queue-view').innerHTML=queuePanel(lane);inspectClip();
+  $('queue-status').focus({preventScroll:true});
+ }
  if(t.dataset.filter)setFilter(t.dataset.filter,t.value);
  if(t.id==='offset'){state.offset=Number(t.value);refresh()}
 });
@@ -207,7 +361,21 @@ document.addEventListener('click',event=>{
  const a=b.dataset;
  switch(a.op){
   case 'refresh':refresh();break;
-  case 'reset':Object.assign(state,{filters:{},n:0,q:'',stage:'',offset:0});refresh();break;
+  case 'lane':showQueue(a.key);break;
+  case 'preview':
+   focusQueue.clip=a.id;
+   for(const row of document.querySelectorAll('.queue-item'))row.setAttribute('aria-pressed',String(row===b));
+   inspectClip();
+   if(matchMedia('(max-width: 850px)').matches)$('clip-panel').scrollIntoView({block:'nearest'});
+   break;
+  case 'fullQueue':
+   go(a.page,a.stage);
+   $('records').scrollIntoView({block:'start'});
+   $('search').focus({preventScroll:true});
+   break;
+  case 'forecast':
+   $('projection').focus({preventScroll:true});$('projection').scrollIntoView({block:'start'});break;
+  case 'reset':chooseLane();Object.assign(state,{filters:{},n:0,q:'',stage:'',offset:0});refresh();break;
   case 'go':go(a.page,a.stage);if(a.stage)$('records')?.scrollIntoView();break;
   case 'stage':state.stage=a.key;state.n=0;render();break;
   case 'group':state.group=a.key;render();break;
