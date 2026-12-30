@@ -32,7 +32,7 @@ const sum=keys=>keys.reduce((s,k)=>s+(d.counts[k]||0),0);
 const badge=(t,cls='')=>`<span class="badge ${cls}">${e(t)}</span>`;
 const statusTag=k=>badge(d.states[k],({fix:'bad',retake:'bad',retry:'warn',appeal:'warn',accepted:'good',paid:'plain',ready:'good'})[k]);
 const rail=(a,b,color='#3558c8')=>`<span class="rail"><i style="width:${b?Math.min(a*100/b,100):0}%;background:${color}"></i></span>`;
-const query=()=>new URLSearchParams({...state.filters,offset:state.offset});
+const query=()=>new URLSearchParams({...state.filters,offset:state.offset,focus:state.focus||state.filters.batch||''});
 const download=(kind,label)=>`<a class="button" href="/api/export?kind=${kind}&amp;${e(query())}" download>↓　${label}</a>`;
 const op=(action,label,cls='link',extra='')=>`<button class="${cls}" data-op="${action}" ${extra}>${label}</button>`;
 function say(message){
@@ -113,6 +113,30 @@ function table(head,rows){
 }
 // Compare like-for-like demand. The global counterfactual gives this scope
 // every available slot. It does not change the live deadline or the ledger.
+function calendarComparison(k){
+ const {base,one,all,target,batches}=d.schedules;
+ if(!target)return '';
+ const select=`<select class="compact" id="focus-batch" aria-label="选择单独顺延的批次">${batches.map(b=>`<option value="${e(b)}" ${target===b?'selected':''}>${e(b)}</option>`).join('')}</select>`;
+ const column=rows=>{
+   const first=rows.find(r=>r[k].gap);
+   const peak=Math.max(0,...rows.map(r=>r[k].gap));
+   return first?`${e(first.due)} · ${e(first.batches.join(' / '))}<small><span>最大累计缺口</span> ${peak}</small>`:badge('可覆盖','good');
+ };
+ if(!d.offset)return `<div class="bar"><h3>只延一批会影响谁？</h3><div class="flex">${select}${op('delay','试算两天','link','data-offset="2"')}</div></div>`;
+ const shifted=(r,days)=>{
+   const date=new Date(r.due+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+days);
+   return date.toISOString().slice(0,10);
+ };
+ const cell=m=>`${m.due}<small>${m[k].todo} / ${m[k].capacity} · ${m[k].gap?badge('缺 '+m[k].gap+' 条','warn'):badge('可覆盖','good')} · <span>每天额外完成</span> ${m[k].extra??'—'}</small>`;
+ const checkpoints=base.flatMap(r=>r.batches.map(b=>{
+   const at=(rows,days)=>rows.find(row=>row.due===shifted(r,days)&&row.batches.includes(b));
+   return [e(b),cell(r),cell(at(one,b===target?d.offset:0)),cell(at(all,d.offset))];
+ }));
+ return `<div class="bar"><h3>只延一批会影响谁？</h3><div class="flex">${select} +${d.offset} <span>天</span></div></div>
+ <p class="capacity-help"><span>全队所有批次，沿用同一份产能。</span> ${labels[k]} · <span>累计待办 / 容量</span></p>
+ ${table(['批次','按原计划','只延本批'+' · '+e(target),'全部顺延'],[...checkpoints,['最早缺口',...([base,one,all].map(column))]])}`;
+}
+
 function capacityComparison(node){
  if(!d.deadlines.length)return '';
  const firstRisk=d.deadlines.find(r=>node.some(k=>r[k].gap));
@@ -145,7 +169,7 @@ function capacityComparison(node){
   <p class="capacity-help">${filtered?'全局优先保障假设全部产能调给当前范围，可能挤占其他批次。':'当前显示全部视频。筛选一个批次后比较两种速率。'}
     <span>按前七天日均速率估算。额外日量向上取整。单环节顺延仅供参考，仍需检查上下游。</span>
     ${selected.days?'':'<span>可用天数为零，需重新约定交期。</span>'}
-    ${!filtered&&selected.batches.length===1?op('planBatch','只看该批次 →','link',`data-batch="${e(selected.batches[0])}"`):''}</p>`;
+    ${!filtered&&selected.batches.length===1?op('planBatch','只看该批次 →','link',`data-batch="${e(selected.batches[0])}"`):''}</p>${calendarComparison(k)}`;
 }
 function risk(k){
  const node=state.page==='overview'?['check','pass','deliver','accept']:[k];
@@ -153,7 +177,7 @@ function risk(k){
   const m=r[key];return `${m.todo} / ${m.capacity}　${m.gap?badge('缺 '+m.gap+' 条','warn'):badge('可覆盖','good')}`;
  })]);
  const controls=`<label class="dim">模拟顺延 <select id="offset" aria-label="模拟顺延天数" class="compact">${Array.from({length:31},(_,i)=>i).map(n=>`<option value="${n}" ${n===state.offset?'selected':''}>${n?'＋'+n+' 天':'按原计划'}</option>`).join('')}</select></label>`;
- return `<section class="card" id="projection" tabindex="-1"><div class="bar"><h2>截止风险推演</h2>${controls}</div><div id="plan-switch">${capacityComparison(node)}</div>${table(['原截止日 / 批次','可用时间',...node.map(x=>labels[x]+' · 待办 / 容量')],rows)}
+ return `<section class="card" id="projection" tabindex="-1"><div class="bar"><h2>截止风险推演</h2>${controls}</div><div id="plan-switch">${capacityComparison(node)}</div>${d.offset?'<h3>当前筛选 · 全部顺延</h3>':''}${table(['原截止日 / 批次','可用时间',...node.map(x=>labels[x]+' · 待办 / 容量')],rows)}
  <p class="note">按截止日累计尚未完成该环节的视频，包含上游未流入量。容量按近七日速率 × 剩余自然日向下取整，含今天。顺延只影响推演。各行缺口不可累加。</p></section>`;
 }
 function grouped(){
@@ -375,7 +399,7 @@ function replan(offset, batch){
  state.offset=offset;
  if(batch){
   chooseLane();
-  state.filters.batch=batch;
+  state.filters.batch=batch;state.focus=batch;
   state.n=0;state.q='';
  }
  refresh().then(()=>{
@@ -385,7 +409,7 @@ function replan(offset, batch){
 }
 function setFilter(key,value){
  chooseLane();
- state.filters[key]=value;
+ state.filters[key]=value;if(key==='batch')state.focus=value;
  if(key==='scene')for(const k of ['room','task','variant'])delete state.filters[k];
  if(key==='task')delete state.filters.variant;
  state.n=0;state.q='';refresh();
@@ -400,6 +424,7 @@ document.addEventListener('change',event=>{
   $('queue-status').focus({preventScroll:true});
  }
  if(t.dataset.filter)setFilter(t.dataset.filter,t.value);
+ if(t.id==='focus-batch'){state.focus=t.value;replan(state.offset);return}
  if(t.id==='offset'){
   if($('plan-due'))replan(Number(t.value));
   else {state.offset=Number(t.value);refresh()}
@@ -439,7 +464,7 @@ document.addEventListener('click',event=>{
    state.due='';state.milestone='';
    $('plan-switch').innerHTML=capacityComparison(Object.keys(labels));
    $('projection').focus({preventScroll:true});$('projection').scrollIntoView({block:'start'});break;
-  case 'reset':chooseLane();Object.assign(state,{filters:{},n:0,q:'',stage:'',offset:0,due:'',milestone:''});refresh();break;
+  case 'reset':chooseLane();Object.assign(state,{filters:{},focus:'',n:0,q:'',stage:'',offset:0,due:'',milestone:''});refresh();break;
   case 'go':go(a.page,a.stage);if(a.stage)$('records')?.scrollIntoView();break;
   case 'stage':state.stage=a.key;state.n=0;render();break;
   case 'group':state.group=a.key;render();break;

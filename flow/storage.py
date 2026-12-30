@@ -165,7 +165,7 @@ class Store:
             for pid,a,t in db.execute("""SELECT id,action,min(at) FROM history
                                       WHERE action IN ('check','pass','deliver','accept') GROUP BY id,action"""):
                 dates[pid][a]=t[:10]
-        result=dashboard(group,dates,date.today(),offset,all_items=all_items)
+        result=dashboard(group,dates,date.today(),offset,all_items=all_items,focus=query.get("focus",""))
         result["has_demo"]=any(c.get("example") is not None for c in all_items)
         result["options"]={k:sorted(set(c[k] for c in all_items)) for k in FILTERS}
         result["records"]=[]

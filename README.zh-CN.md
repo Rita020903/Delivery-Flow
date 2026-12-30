@@ -2,6 +2,8 @@
 
 **[在线体验](https://rita020903.github.io/Delivery-Flow/?lang=zh)** · [一分钟导览](https://rita020903.github.io/Delivery-Flow/?lang=zh&tour=1) · [English](README.md) · [个人作品集](https://rita020903.github.io/Rita020903/?lang=zh) · [下载源码](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
 
+**首批延期，第二批还能按时交吗？** 在「截止风险推演」选择客户验收，点击「试算两天」。固定回放中，只延第一批时第二个截止日仍缺 32 条，全部顺延才缩至 8 条。[三种排期与 60 周模拟回测](docs/product-evaluation.md#中文)
+
 沿着具身智能视频数据的交付流水线，从采集追踪到供应商对账。选择一个环节，查看积压的视频，核对动作分镜和错译，再跟进修订、复验和客户验收。
 
 **零漏报要付出什么代价？** 我在本机用 Qwen2.5-1.5B-Instruct 跑了 48 道中文模拟题。交付进度通过 **2/12**、预警 **12/24**、归因 **6/12**。主测漏掉 2 个预计缺口，误报 10 次。给同一个模型补上程序算好的待办与容量，它对 24 题全部报警。在线工作台按容量公式触发预警。

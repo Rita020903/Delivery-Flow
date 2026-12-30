@@ -1,6 +1,16 @@
 // English display strings. Keep the original data and form values for the API.
 window.PortfolioEnglish = {
   labels: {
+    "当前筛选 · 全部顺延": "Current selection · Move all dates",
+    "选择单独顺延的批次": "Batch to reschedule",
+    "试算两天": "Try two extra days",
+    "只延一批会影响谁？": "What if only one batch slips?",
+    "全队所有批次，沿用同一份产能。": "All batches share the same team capacity, including hidden batches.",
+    "累计待办 / 容量": "Due / capacity",
+    "只延本批": "Move only",
+    "全部顺延": "Move all",
+    "最大累计缺口": "Peak shortfall",
+    "最早缺口": "First shortfall",
     "选择累计截止日": "Cumulative due date",
     "选择产能环节": "Milestone for planning",
     "暂无历史速率": "No throughput",

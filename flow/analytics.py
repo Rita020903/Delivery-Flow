@@ -59,7 +59,27 @@ def capacity_plan(todo, signed_days, weekly):
                 extra=extra, extension=extension)
 
 
-def dashboard(items,dates,today,offset,*,all_items=None):
+def schedule(items, today, weekly, offset, target=None):
+    """Re-bucket by the simulated date before charging shared capacity once."""
+    dates = defaultdict(list)
+    for clip in items:
+        due = today.fromisoformat(clip["due"])
+        if target is None or target == clip["batch"]:
+            due += timedelta(days=offset)
+        dates[due].append(clip)
+    rows, pending = [], Counter()
+    for due, clips in sorted(dates.items()):
+        days = (due - today).days + 1
+        row = dict(due=due.isoformat(), batches=sorted({c["batch"] for c in clips}))
+        for step in MILESTONES:
+            pending[step] += sum(not measuring(c, step) for c in clips)
+            row[step] = dict(todo=pending[step], **capacity_plan(pending[step], days, weekly[step]))
+        rows.append(row)
+    return rows
+
+
+def dashboard(items,dates,today,offset,*,all_items=None,focus=""):
+
     days=[(today-timedelta(days=i)).isoformat() for i in range(7,0,-1)]
     day_set=set(days)
     series=[dict(day=d,**{k:sum(dates[c["id"]].get(k)==d for c in items) for k in MILESTONES}) for d in days]
@@ -92,5 +112,14 @@ def dashboard(items,dates,today,offset,*,all_items=None):
             check[k]=dict(todo=todo[k],capacity=scope["capacity"],gap=scope["gap"])
         plans.append(plan)
         deadlines.append(dict(due=due,days=left,batches=sorted(set(c["batch"] for c in group)),**check))
-    return dict(**totals(items),quality=quality(items),groups=groups,series=series,
+    # Filtering the queue must not make the other deadlines disappear.
+    portfolio = all_items if all_items is not None else items
+    base = schedule(portfolio, today, shared, 0)
+    batches = list(dict.fromkeys(batch for row in base for batch in row["batches"]))
+    visible = {c["batch"] for c in items}
+    target = focus if focus in batches else next((b for b in batches if b in visible), None)
+    schedules = dict(base=base, target=target, batches=batches,
+                     one=schedule(portfolio, today, shared, offset, target),
+                     all=schedule(portfolio, today, shared, offset))
+    return dict(**totals(items),quality=quality(items),groups=groups,series=series,schedules=schedules,
                 pace=pace,deadlines=deadlines,plans=plans,today=today.isoformat(),offset=offset)

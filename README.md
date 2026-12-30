@@ -2,6 +2,8 @@
 
 **[Live demo](https://rita020903.github.io/Delivery-Flow/?lang=en)** · [60-second tour](https://rita020903.github.io/Delivery-Flow/?lang=en&tour=1) · [中文](README.zh-CN.md) · [Portfolio](https://rita020903.github.io/Rita020903/) · [Download source](https://github.com/Rita020903/Delivery-Flow/archive/refs/heads/main.zip)
 
+**Can the second deadline still hold?** Under Deadline risk, select Client acceptance and try two extra days. Compare moving one batch with moving all dates. In a fixed replay the second shortfall stayed at 32 clips when only the first batch moved. Moving every date reduced it to eight. [Three schedules and 60 simulated weeks](docs/product-evaluation.md)
+
 Trace a video for embodied AI from collection to supplier reconciliation. Select a stage, compare the action storyboard with a flagged translation and follow the corrected clip through client acceptance.
 
 **What did zero missed warnings cost?** I ran Qwen2.5-1.5B-Instruct locally on 48 Chinese prompts about fictional deliveries. It passed **2/12** progress checks, **12/24** risk calls and **6/12** attribution tasks. It missed two projected shortfalls and raised ten false alarms. Given computed demand and capacity, it flagged all 24 cases. The demo triggers warnings with the capacity formula.
