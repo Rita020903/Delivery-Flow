@@ -4,6 +4,10 @@
 
 Trace a video for embodied AI from collection to supplier reconciliation. Select a stage, compare the action storyboard with a flagged translation and follow the corrected clip through client acceptance.
 
+**What did zero missed warnings cost?** I ran Qwen2.5-1.5B-Instruct locally on 48 Chinese prompts about fictional deliveries. It passed **2/12** progress checks, **12/24** risk calls and **6/12** attribution tasks. It missed two projected shortfalls and raised ten false alarms. Given computed demand and capacity, it flagged all 24 cases. The demo triggers warnings with the capacity formula.
+
+[Compare team scopes](https://rita020903.github.io/Delivery-Flow/docs/study.html?lang=en#R16) · [Replay both misses](https://rita020903.github.io/Delivery-Flow/docs/study.html?lang=en&group=risk&result=missed) · [Study and reproduction](docs/model-evaluation.md)
+
 [![Six pipeline stages for 288 sample videos. The 87-clip annotation queue opens beside the storyboard and mistranslated second action of DF-0001.](docs/screenshots/demo-en.jpg)](https://rita020903.github.io/Delivery-Flow/?lang=en)
 
 **Which clip is stuck, and why?** The pipeline opens on **Annotation**, the largest queue with 87 clips. Select **DF-0001**. Frame 2 puts the paper star on the left, but the caption says `right`. Choose **Open clip** to correct the line, then watch the clip move to the next queue.

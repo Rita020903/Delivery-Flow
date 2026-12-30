@@ -4,6 +4,10 @@
 
 沿着具身智能视频数据的交付流水线，从采集追踪到供应商对账。选择一个环节，查看积压的视频，核对动作分镜和错译，再跟进修订、复验和客户验收。
 
+**零漏报要付出什么代价？** 我在本机用 Qwen2.5-1.5B-Instruct 跑了 48 道中文模拟题。交付进度通过 **2/12**、预警 **12/24**、归因 **6/12**。主测漏掉 2 个预计缺口，误报 10 次。给同一个模型补上程序算好的待办与容量，它对 24 题全部报警。在线工作台按容量公式触发预警。
+
+[回放同一批任务的两种产能](https://rita020903.github.io/Delivery-Flow/docs/study.html?lang=zh#R16) · [查看漏报](https://rita020903.github.io/Delivery-Flow/docs/study.html?lang=zh&group=risk&result=missed) · [双语报告与复跑](docs/model-evaluation.md#中文)
+
 [![288 条模拟视频分布在六个交付环节。左侧标注队列有 87 条，右侧对照 DF-0001 的三帧分镜和第二行错译。](docs/screenshots/demo-zh-CN.jpg)](https://rita020903.github.io/Delivery-Flow/?lang=zh)
 
 **这条视频为什么卡住了？** 流水线默认选中积压最多的「标注环节」，共 87 条。选中 **DF-0001**，第二帧的纸星放在左格，译文却写着 `right`。点「打开任务」修订这一行，复验后看它如何进入下一个队列。

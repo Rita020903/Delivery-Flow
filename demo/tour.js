@@ -46,6 +46,11 @@
   toggle.setAttribute("aria-controls", "demo-tour");
   document.querySelector("main > header .tools").prepend(toggle);
 
+  const study = document.createElement("a");
+  study.id = "study-link";
+  study.setAttribute("translate", "no");
+  document.querySelector("main > header .page-title .sub").append(study);
+
   const tour = document.createElement("section");
   tour.id = "demo-tour";
   tour.setAttribute("translate", "no");
@@ -78,6 +83,8 @@
   function translate() {
     const english = window.Lang?.en !== false;
     const content = english ? copy.en : copy.zh;
+    study.href = "./docs/study.html?lang=" + (english ? "en" : "zh") + "#R16";
+    study.textContent = english ? "Replay Qwen’s risk calls →" : "回放 Qwen 预警实测 →";
     toggle.textContent = english ? "60-second tour" : "60 秒上手";
     title.textContent = content.title;
     Array.from(steps.children).forEach((item, i) => {

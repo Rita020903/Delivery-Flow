@@ -83,3 +83,16 @@
   #demo-tour .show-guide { max-width:84px }
   #demo-tour h2 { font-size:14px; line-height:1.4 }
 }
+
+#study-link {
+  display: inline-block;
+  margin-inline-start: 10px;
+  color: var(--accent);
+  font-weight: 600;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+#study-link:hover { text-decoration: underline }
+@media (max-width: 680px) {
+  #study-link { display: block; margin: 0; padding-block: 5px 2px; width: fit-content }
+}
